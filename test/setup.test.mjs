@@ -44,6 +44,13 @@ test('a test message is sent and can be removed', async () => {
   assert.equal(h.discord.size, 0);
 });
 
+test('a recently used settings page does not keep the process alive', async () => {
+  await api('load');
+  const started = Date.now();
+  assert.equal(await h.end(), 0);
+  assert.ok(Date.now() - started < 1500);
+});
+
 test('requests without the key are refused', async () => {
   assert.equal((await api('load', {}, 'wrong')).status, 403);
 });

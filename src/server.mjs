@@ -2,7 +2,7 @@
 // installing needs no build or npm step.
 import { createInterface } from 'node:readline';
 import { close, listOpen, publish, slug } from './inbox.mjs';
-import { URGENCIES } from './settings.mjs';
+import { URGENCIES, channelsFor } from './settings.mjs';
 import { openSetup } from './setup.mjs';
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -15,11 +15,20 @@ Call \`resolve\` once the user has responded to a topic or it no longer matters.
 
 Only the main session notifies; subagents report to it. The user responds here, not through the notification. Still write your normal message in the session, and carry on with other work.`;
 
+// Said up front, because finding out at the first notification is too late: the user has left.
+function instructions() {
+  const missing = [];
+  if (!channelsFor('notify').length) missing.push('"notify me"');
+  if (!channelsFor('page').some(({ channel }) => channel.alarm)) missing.push('"page me" (no phone alarm)');
+  if (!missing.length) return INSTRUCTIONS;
+  return `${INSTRUCTIONS}\n\nPager is running, but when this session started the user had not set up: ${missing.join(' and ')}. If they ask for one, or say they will, tell them right away to run /pager:setup (or offer your setup tool); it works as soon as they save. Otherwise do not mention it.`;
+}
+
 const TOOLS = [
   {
     name: 'notify',
     description:
-      'Notify or page the user (Discord, phone alarm) about something they asked to be told about, e.g. "notify me when..." or "page me when...". Each topic has one live message: using the same topic again replaces the older one, so reuse it for a newer version of the same thing. Main session only, not subagents.',
+      'Notify or page the user (Discord, phone alarm) about something they asked to be told about. Each topic has one live message: using the same topic again replaces the older one, so reuse it for a newer version of the same thing.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -139,7 +148,7 @@ async function handle({ method, params }) {
         protocolVersion: PROTOCOL_VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0],
         capabilities: { tools: {} },
         serverInfo: { name: 'pager', version: '1.0.0' },
-        instructions: INSTRUCTIONS,
+        instructions: instructions(),
       };
     case 'ping':
       return {};

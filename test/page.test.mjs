@@ -49,7 +49,7 @@ test('a typed Pager command stops the alarm, a subagent report does not', async 
   const { rings } = h;
   await until(() => h.rings >= rings + 2, 'it kept ringing');
 
-  await h.hook({ hook_event_name: 'UserPromptSubmit', prompt: '/pager:inbox' });
+  await h.hook({ hook_event_name: 'UserPromptExpansion', command_name: 'pager:inbox' });
   await until(() => h.phone.size === 0, 'the alert is removed');
   await assertQuiet();
 });

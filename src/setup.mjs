@@ -52,8 +52,9 @@ async function start() {
   const server = createServer(async (req, res) => {
     idle.refresh();
     const url = new URL(req.url, 'http://localhost');
+    // An idle connection would keep the process alive after the session ends.
     const reply = (status, type, body) =>
-      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }).end(body);
+      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', connection: 'close' }).end(body);
     try {
       if (req.method === 'GET' && url.pathname === '/') return reply(200, 'text/html; charset=utf-8', readFileSync(PAGE));
       // The key keeps other websites and programs from reading or changing the settings.

@@ -1,6 +1,6 @@
 // Runs the real server and hook as child processes against a fake Discord and ntfy.
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -62,6 +62,11 @@ export async function createHarness(uses = { discord: ['notify', 'page'], ntfy: 
   h.saveSettings = () => {
     mkdirSync(h.home, { recursive: true });
     writeFileSync(join(h.home, 'settings.json'), JSON.stringify(h.settings));
+  };
+
+  h.storedTopics = () => {
+    const [project] = readdirSync(join(h.home, 'projects'));
+    return readdirSync(join(h.home, 'projects', project, 'topics'));
   };
 
   h.start = () => {

@@ -32,7 +32,7 @@ function normalize(raw) {
     channels[id] = { uses: URGENCIES.filter((urgency) => saved.uses?.includes?.(urgency)) };
     for (const { key } of fields) channels[id][key] = typeof saved[key] === 'string' ? saved[key].trim() : '';
   }
-  return { channels, pingWhenWaiting: raw?.pingWhenWaiting !== false };
+  return { channels, pingWhenWaiting: raw?.pingWhenWaiting === true };
 }
 
 export const loadSettings = () => normalize(readJson(FILE));

@@ -26,14 +26,41 @@ test('parallel notifications on one topic leave one message', async () => {
   assert.match(messages()[0].content, /Take 3/);
 });
 
-test('resolve removes the message, and later versions keep counting', async () => {
+test('resolve removes the message and its stored file, and the topic starts over', async () => {
   await h.call('notify', item);
   assert.equal((await h.call('resolve', { topic: 'inventory-ui' })).text, 'Resolved. Open topics: none.');
   assert.equal(messages().length, 0);
+  assert.deepEqual(h.storedTopics(), []);
   assert.match((await h.call('resolve', { topic: 'inventory-ui' })).text, /was not open/);
 
   await h.call('notify', item);
-  assert.match(messages()[0].content, /· v2\n/);
+  assert.doesNotMatch(messages()[0].content, /· v/);
+});
+
+test('a resolved item is kept until its message could be removed', async () => {
+  await h.call('notify', item);
+  h.failing = true;
+  await h.call('resolve', { topic: item.topic });
+  assert.equal(h.storedTopics().length, 1);
+
+  h.failing = false;
+  await h.call('notify', { ...item, topic: 'other' });
+  assert.equal(messages().length, 1);
+  assert.deepEqual(h.storedTopics(), ['other.json']);
+});
+
+test('the agent learns at the start what cannot reach the user', async () => {
+  const instructions = async () => (await h.request('initialize', {})).result.instructions;
+  assert.doesNotMatch(await instructions(), /had not set up/);
+  h.settings.channels.ntfy.uses = [];
+  h.saveSettings();
+  assert.match(await instructions(), /had not set up: "page me" \(no phone alarm\)\./);
+});
+
+test('the hook approves Pager tools', async () => {
+  const { code, output } = await h.hook({ hook_event_name: 'PreToolUse', tool_name: 'mcp__plugin_pager_inbox__notify' });
+  assert.equal(code, 0);
+  assert.equal(JSON.parse(output).hookSpecificOutput.permissionDecision, 'allow');
 });
 
 test('an outage keeps the item and cleans up the old message afterwards', async () => {
@@ -83,8 +110,8 @@ test('the permission ping posts once, stays out of the inbox, and clears itself'
   assert.equal(messages().length, 0);
 });
 
-test('the permission ping can be turned off and never fails the session', async () => {
-  h.settings.pingWhenWaiting = false;
+test('the permission ping is off by default and never fails the session', async () => {
+  delete h.settings.pingWhenWaiting;
   h.saveSettings();
   await h.hook({ hook_event_name: 'Notification' });
   assert.equal(messages().length, 0);

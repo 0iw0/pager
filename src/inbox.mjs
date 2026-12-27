@@ -1,7 +1,7 @@
 // The inbox: one live item per topic, stored as one file each, so parallel sessions never
 // rewrite each other's data.
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFileSync, readdirSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import { basename, join, resolve as resolvePath } from 'node:path';
 import { CHANNELS } from './channels/index.mjs';
 import { truncate } from './http.mjs';
@@ -17,8 +17,7 @@ const projectKey = createHash('sha256')
   .update(process.platform === 'win32' ? projectDir.toLowerCase() : projectDir)
   .digest('hex')
   .slice(0, 8);
-const stateDir = join(HOME, 'projects', `${slug(project)}-${projectKey}`);
-const topicsDir = join(stateDir, 'topics');
+const topicsDir = join(HOME, 'projects', `${slug(project)}-${projectKey}`, 'topics');
 const silencedFile = join(HOME, 'silenced.json');
 
 export function slug(text) {
@@ -47,9 +46,15 @@ function exclusive(operation) {
   return result;
 }
 
-// Removes messages that are no longer live. Whatever fails stays listed for a later try.
+// Removes messages that are no longer live, and then the file of a closed item. Whatever
+// fails stays listed for a later try.
 async function removeStale(item) {
-  if (!item.stale.length) return;
+  if (item.stale.length) await removeMessages(item);
+  // Another session may have reopened the topic in the meantime.
+  if (!item.open && !item.stale.length && load(item.topic)?.pageId === item.pageId) rmSync(fileOf(item.topic), { force: true });
+}
+
+async function removeMessages(item) {
   const { channels } = loadSettings();
   const remaining = [];
   for (const message of item.stale) {
@@ -97,18 +102,13 @@ export function publish({ topic, urgency, title, summary, details = '', hidden =
       details,
       hidden,
       open: true,
-      version: hidden ? 1 : (previous?.version ?? 0) + 1,
-      replaces: !hidden && previous?.open ? previous.version : null,
+      version: !hidden && previous?.open ? previous.version + 1 : 1,
       at: new Date().toISOString(),
       pageId: randomBytes(8).toString('hex'),
       messages: [],
       stale: [...(previous?.stale ?? []), ...(previous?.messages ?? [])],
     };
     save(item);
-    if (!hidden) {
-      const { at, version } = item;
-      appendFileSync(join(stateDir, 'history.jsonl'), `${JSON.stringify({ at, topic, version, urgency, title, summary, details })}\n`);
-    }
     const targets = channelsFor(urgency);
     const failures = await deliver(item, targets);
     const alarm = urgency === 'page' && targets.some(({ channel }) => channel.alarm);

@@ -33,7 +33,7 @@ Then start Claude Code and run:
 /pager:setup
 ```
 
-This opens a settings page in your browser, where you connect Discord and your phone, choose what each is used for, and send tests. If Claude Code asks for permission to use Pager, choose the option not to ask again.
+This opens a settings page in your browser, where you connect Discord and your phone, choose what each is used for, and send tests.
 
 ## Commands
 
@@ -54,8 +54,9 @@ An alarm rings at most 30 times. It only repeats while the session is open and t
 - What Claude writes in a notification is sent to Discord. The phone alarm only gets the project name and title, because ntfy.sh is a public server.
 - ntfy.sh is free, with a daily limit of 250 messages. A page that rings all 30 times uses about 60.
 - If delivery fails, the item is still saved and `/pager:inbox` shows it.
-- Permission prompts you leave unanswered also send a notification. You can turn this off in the settings.
-- Every version is kept in `history.jsonl`, in a folder per project under `~/.pager/projects`. Uninstalling does not delete `~/.pager`.
+- Claude can notify you, clear items and read the inbox without a permission prompt, so a notification is never held up while you are away.
+- Pager can also notify you when a permission prompt is left unanswered. This is off until you turn it on in the settings.
+- Open items are stored in a folder per project under `~/.pager/projects` and deleted once resolved. Uninstalling does not delete `~/.pager`.
 
 ## Other harnesses
 
