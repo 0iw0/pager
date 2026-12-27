@@ -1,0 +1,12 @@
+{
+  "name": "pager",
+  "description": "Pager plugin",
+  "owner": { "name": "0iw0" },
+  "plugins": [
+    {
+      "name": "pager",
+      "source": "./",
+      "description": "Lets Claude reach you when there is something for you to do."
+    }
+  ]
+}

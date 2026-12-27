@@ -1,0 +1,13 @@
+{
+  "name": "pager",
+  "displayName": "Pager",
+  "description": "Lets Claude reach you when there is something for you to do: a Discord ping, or a phone alarm that repeats until you respond.",
+  "author": { "name": "0iw0" },
+  "keywords": ["notifications", "discord", "ntfy", "review"],
+  "mcpServers": {
+    "inbox": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/src/server.mjs"]
+    }
+  }
+}

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pager settings</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f5f5f3, #18191b); --card: light-dark(#fff, #222427); --line: light-dark(#dcdcd7, #393c41);
+    --text: light-dark(#1d1e20, #ececea); --muted: light-dark(#62656a, #a3a7ad); --accent: light-dark(#b3401f, #ff8a65); --on-accent: light-dark(#fff, #26120b);
+    --good: light-dark(#1f7a45, #6fd39a); --bad: light-dark(#b3261e, #ff8f87); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px 20px 110px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 640px; margin: auto; }
+  h1 { margin: 0; font-size: 26px; }
+  h2 { margin: 0; font-size: 18px; }
+  p { margin: 4px 0 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; }
+  .muted, small { color: var(--muted); }
+  small { display: block; font-size: 13px; }
+  section { margin-top: 20px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .status { font-size: 13px; white-space: nowrap; color: var(--muted); }
+  .status.on { color: var(--good); }
+  .uses { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
+  label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+  .field { margin-top: 16px; }
+  .field label { display: block; font-weight: 600; }
+  .row { display: flex; gap: 8px; margin: 4px 0; }
+  .row input { flex: 1; min-width: 0; padding: 9px 11px; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: 14px ui-monospace, Consolas, monospace; }
+  button { padding: 9px 14px; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; }
+  ol { margin: 8px 0 0; padding-left: 22px; }
+  .problem { color: var(--bad); margin-top: 12px; }
+  .problem:empty { display: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  footer { position: fixed; inset: auto 0 0; padding: 14px 20px; background: var(--card); border-top: 1px solid var(--line); }
+  footer div { max-width: 640px; margin: auto; display: flex; align-items: center; gap: 16px; }
+  #message { min-width: 0; }
+  #message.bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pager</h1>
+  <p class="muted">Choose how Claude can reach you. You decide when, by telling it “notify me when…” or “page me when…” in a session.</p>
+  <form id="form">
+    <div id="channels"></div>
+    <section>
+      <h2>Permission prompts</h2>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="waiting"> Notify me when Claude is stuck waiting for permission</label>
+      <small>Sent without being asked, using your “notify me” channels. Claude Code only.</small>
+    </section>
+    <section>
+      <h2>Try it</h2>
+      <p class="muted">Saves your settings, then sends a test. A test page keeps repeating, just like a real one.</p>
+      <div class="actions">
+        <button type="button" data-test="notify">Test “notify me”</button>
+        <button type="button" data-test="page">Test “page me”</button>
+        <button type="button" id="stop">Stop and remove test</button>
+      </div>
+    </section>
+  </form>
+  <p class="muted" style="margin-top:20px"><small>Stored only on this computer, in <code id="folder"></code></small></p>
+</main>
+<footer><div><button class="primary" form="form">Save</button><span id="message" role="status"></span></div></footer>
+<script>
+const $ = (selector, root = document) => root.querySelector(selector);
+const USES = { notify: '“notify me”', page: '“page me”' };
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function say(text, bad = false) {
+  $('#message').textContent = text;
+  $('#message').className = bad ? 'bad' : '';
+}
+
+async function api(action, body = {}) {
+  let response;
+  try {
+    response = await fetch('/' + action, { method: 'POST', headers: { 'x-pager-key': location.hash.slice(1) }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error('Pager is no longer running. Run /pager:setup again.');
+  }
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function renderField(channel, field) {
+  const id = channel.id + '-' + field.key;
+  const input = el('input', { id, type: field.secret ? 'password' : 'text', value: field.value, autocomplete: 'off', spellcheck: false });
+  input.dataset.key = field.key;
+  const row = el('div', { className: 'row' }, input);
+  if (field.secret) {
+    const toggle = el('button', { type: 'button', textContent: 'Show' });
+    toggle.onclick = () => {
+      input.type = input.type === 'password' ? 'text' : 'password';
+      toggle.textContent = input.type === 'password' ? 'Show' : 'Hide';
+    };
+    row.append(toggle);
+  }
+  return el('div', { className: 'field' }, el('label', { htmlFor: id, textContent: field.label }), row, el('small', { textContent: field.hint }));
+}
+
+function renderChannel(channel) {
+  const active = channel.ready && channel.uses.length > 0;
+  const uses = el('fieldset', { className: 'uses' });
+  for (const [use, label] of Object.entries(USES)) {
+    const box = el('input', { type: 'checkbox', checked: channel.uses.includes(use) });
+    box.dataset.use = use;
+    uses.append(el('label', { className: 'check' }, box, 'Use for ' + label));
+  }
+  const steps = el('details', { open: !active }, el('summary', { textContent: 'How to set it up' }),
+    el('ol', {}, ...channel.steps.map((step) => el('li', { textContent: step }))));
+  const section = el('section', {},
+    el('div', { className: 'head' }, el('h2', { textContent: channel.name }),
+      el('span', { className: active ? 'status on' : 'status', textContent: active ? 'In use' : 'Off' })),
+    el('p', { className: 'muted', textContent: channel.hint }), uses, steps,
+    ...channel.fields.map((field) => renderField(channel, field)), el('p', { className: 'problem' }));
+  section.dataset.channel = channel.id;
+  return section;
+}
+
+async function render() {
+  const state = await api('load');
+  $('#channels').replaceChildren(...state.channels.map(renderChannel));
+  $('#waiting').checked = state.pingWhenWaiting;
+  $('#folder').textContent = state.folder;
+}
+
+async function save() {
+  const channels = {};
+  for (const section of document.querySelectorAll('[data-channel]')) {
+    const config = { uses: [...section.querySelectorAll('[data-use]:checked')].map((box) => box.dataset.use) };
+    for (const input of section.querySelectorAll('[data-key]')) config[input.dataset.key] = input.value;
+    channels[section.dataset.channel] = config;
+  }
+  const { problems } = await api('save', { channels, pingWhenWaiting: $('#waiting').checked });
+  for (const section of document.querySelectorAll('[data-channel]')) $('.problem', section).textContent = problems[section.dataset.channel] ?? '';
+  if (Object.keys(problems).length) throw new Error('Not saved. Check the message in red above.');
+  await render();
+}
+
+async function run(task) {
+  try {
+    say('Working…');
+    say(await task());
+  } catch (error) {
+    say(error.message, true);
+  }
+}
+
+$('#form').onsubmit = (event) => {
+  event.preventDefault();
+  run(async () => (await save(), 'Saved. It applies right away.'));
+};
+for (const button of document.querySelectorAll('[data-test]')) {
+  button.onclick = () => run(async () => {
+    await save();
+    const { delivered, failures } = await api('test', { urgency: button.dataset.test });
+    if (failures.length) throw new Error(failures.join('. '));
+    if (!delivered.length) throw new Error('Nothing is set to be used for ' + USES[button.dataset.test] + '.');
+    return 'Sent to ' + delivered.join(' and ') + '.';
+  });
+}
+$('#stop').onclick = () => run(async () => ((await api('stop')).stopped ? 'Test stopped and removed.' : 'No test is active.'));
+run(async () => (await render(), ''));
+</script>
+</body>
+</html>
