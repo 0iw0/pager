@@ -44,7 +44,7 @@ const TOOLS = [
         details: {
           type: 'string',
           description:
-            'Optional Markdown, shown expandable: what to review, how to try it, numbered questions. Must stand alone, since the older version disappears: carry over questions that are still open.',
+            'Optional Markdown: what to review, how to try it, numbered questions. Must stand alone, since the older version disappears: carry over questions that are still open.',
         },
       },
       required: ['topic', 'urgency', 'title', 'summary'],

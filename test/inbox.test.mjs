@@ -13,9 +13,10 @@ test('a newer version replaces the older message', async () => {
 
   assert.equal(messages().length, 1);
   const [message] = messages();
-  assert.match(message.content, /\[MyGame\] Inventory ready\*\* · v2 \(replaces v1\)/);
+  assert.match(message.content, /Inventory ready\n-# MyGame · v2 \(replaces v1\)\n/);
   assert.match(message.content, /<@42>/);
-  assert.equal(message.details, '1. Which colour?');
+  assert.match(message.content, /\n1\. Which colour\?\n/);
+  assert.equal(message.details, undefined);
   assert.equal(text, 'Delivered: Discord. Open topics: inventory-ui.');
   assert.equal(h.rings, 0);
 });
@@ -80,9 +81,23 @@ test('an outage keeps the item and cleans up the old message afterwards', async 
 test('oversized text fits the Discord limit and is kept whole in the attachment', async () => {
   const summary = 'x'.repeat(3000);
   await h.call('notify', { ...item, title: 't'.repeat(500), summary });
-  assert.ok(messages()[0].content.length <= 2000);
+  assert.ok(messages()[0].content.length <= 4000);
   assert.match(messages()[0].content, /<@42>$/);
   assert.equal(messages()[0].details, summary);
+  assert.equal(messages()[0].shownFile, 'attachment://details.md');
+});
+
+test('details too long for the card are attached whole', async () => {
+  const details = 'y'.repeat(3950);
+  await h.call('notify', { ...item, details });
+  assert.ok(messages()[0].content.length <= 4000);
+  assert.equal(messages()[0].details, details);
+  assert.equal(messages()[0].shownFile, 'attachment://details.md');
+});
+
+test('the card color shows the urgency', async () => {
+  for (const urgency of ['notify', 'page', 'urgent']) await h.call('notify', { ...item, topic: urgency, urgency });
+  assert.equal(new Set(messages().map(({ color }) => color)).size, 3);
 });
 
 test('state survives a restart', async () => {

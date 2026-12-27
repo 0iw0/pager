@@ -10,7 +10,7 @@ Lets Claude Code reach you when there is something for you to do, so you can ste
 
 You choose which services each one uses: Discord, [Pushover](https://pushover.net) (paid, recommended for iPhone) or [ntfy](https://ntfy.sh) (free, best on Android).
 
-Claude stays quiet about everything else. A newer message about the same thing replaces the older one, and it disappears once you have responded in the session.
+Claude stays quiet about everything else. A newer message about the same thing replaces the older one, and it is cleared once you have responded in the session. (Pushover keeps old messages in its list.)
 
 ## Install
 

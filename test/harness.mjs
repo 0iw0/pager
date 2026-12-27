@@ -25,7 +25,14 @@ export async function createHarness(uses = { discord: ['notify', 'page', 'urgent
       if (req.method === 'DELETE') return res.writeHead(h.discord.delete(req.url.split('/').at(-1)) ? 204 : 404).end();
       const form = await new Response(body, { headers: { 'content-type': req.headers['content-type'] } }).formData();
       const id = String(nextId++);
-      h.discord.set(id, { ...JSON.parse(form.get('payload_json')), details: await form.get('files[0]')?.text() });
+      const { components } = JSON.parse(form.get('payload_json'));
+      const parts = components.flatMap((part) => part.components ?? part);
+      h.discord.set(id, {
+        color: components[0].accent_color,
+        content: parts.filter((part) => part.content).map((part) => part.content).join('\n'),
+        shownFile: parts.find((part) => part.file)?.file.url,
+        details: await form.get('files[0]')?.text(),
+      });
       return json({ id });
     }
     if (req.url.startsWith('/1/')) {

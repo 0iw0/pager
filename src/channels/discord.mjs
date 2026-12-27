@@ -1,8 +1,12 @@
 import { isGone, request, requireOk, truncate } from '../http.mjs';
 
-const MAX_CONTENT = 2000;
+const MAX_TEXT = 3900; // Discord allows 4000 characters in all of a message's components.
 const MAX_SUMMARY = 1500;
-const SUPPRESS_EMBEDS = 1 << 2;
+const IS_COMPONENTS_V2 = 1 << 15;
+const [TEXT, FILE, SEPARATOR, CONTAINER] = [10, 13, 14, 17]; // Component types.
+const COLORS = { notify: 0x5865f2, page: 0xf0a020, urgent: 0xe5383b };
+
+const text = (content) => ({ type: TEXT, content });
 
 function endpoint({ webhook }) {
   const url = new URL(webhook);
@@ -29,23 +33,29 @@ export const discord = {
     return null;
   },
 
+  // A card, built from Discord's message components.
   async send(config, item) {
     const version = item.version > 1 ? ` · v${item.version} (replaces v${item.version - 1})` : '';
-    const heading = `${item.urgency === 'urgent' ? '🚨' : '🔔'} **[${item.project}] ${item.title}**${version}`;
+    const heading = `### ${item.urgency === 'urgent' ? '🚨' : '🔔'} ${item.title}\n-# ${item.project}${version}`;
+    const summary = truncate(item.summary, MAX_SUMMARY);
     const mention = config.userId ? `<@${config.userId}>` : '';
-    const content = [heading, truncate(item.summary, MAX_SUMMARY), mention].filter(Boolean).join('\n');
+
+    // Text that does not fit in the card is attached whole instead.
+    const room = MAX_TEXT - heading.length - summary.length - mention.length;
+    const attached = [summary !== item.summary && item.summary, item.details.length > room && item.details].filter(Boolean).join('\n\n');
+    const card = [text(heading), text(summary)];
+    if (item.details && item.details.length <= room) card.push({ type: SEPARATOR }, text(item.details));
+    if (attached) card.push({ type: FILE, file: { url: 'attachment://details.md' } });
 
     const form = new FormData();
     form.set('payload_json', JSON.stringify({
-      content: truncate(content, MAX_CONTENT),
+      flags: IS_COMPONENTS_V2,
       allowed_mentions: { parse: [], users: config.userId ? [config.userId] : [] },
-      flags: SUPPRESS_EMBEDS,
+      components: [{ type: CONTAINER, accent_color: COLORS[item.urgency], components: card }, ...(mention ? [text(mention)] : [])],
     }));
-    // A summary too long for the message is kept whole in the attachment.
-    const details = [item.summary.length > MAX_SUMMARY && item.summary, item.details].filter(Boolean).join('\n\n');
-    if (details) form.set('files[0]', new Blob([details], { type: 'text/markdown' }), 'details.md');
+    if (attached) form.set('files[0]', new Blob([attached], { type: 'text/markdown' }), 'details.md');
 
-    const response = await request('Discord', `${endpoint(config)}?wait=true`, { method: 'POST', body: form });
+    const response = await request('Discord', `${endpoint(config)}?wait=true&with_components=true`, { method: 'POST', body: form });
     return (await requireOk('Discord', response).json()).id;
   },
 
