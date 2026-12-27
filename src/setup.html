@@ -48,7 +48,7 @@
 <body>
 <main>
   <h1>Pager</h1>
-  <p class="muted">Choose how Claude can reach you. You decide when, by telling it “notify me when…” or “page me when…” in a session.</p>
+  <p class="muted">Choose how Claude can reach you. You decide when, by telling it “notify me when…”, “page me when…” or “page me urgently when…” in a session.</p>
   <form id="form">
     <div id="channels"></div>
     <section>
@@ -58,10 +58,11 @@
     </section>
     <section>
       <h2>Try it</h2>
-      <p class="muted">Saves your settings, then sends a test. A test page keeps repeating, just like a real one.</p>
+      <p class="muted">Saves your settings, then sends a test. An urgent test keeps repeating, just like a real one.</p>
       <div class="actions">
         <button type="button" data-test="notify">Test “notify me”</button>
         <button type="button" data-test="page">Test “page me”</button>
+        <button type="button" data-test="urgent">Test “page me urgently”</button>
         <button type="button" id="stop">Stop and remove test</button>
       </div>
     </section>
@@ -71,7 +72,7 @@
 <footer><div><button class="primary" form="form">Save</button><span id="message" role="status"></span></div></footer>
 <script>
 const $ = (selector, root = document) => root.querySelector(selector);
-const USES = { notify: '“notify me”', page: '“page me”' };
+const USES = { notify: '“notify me”', page: '“page me”', urgent: '“page me urgently”' };
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);

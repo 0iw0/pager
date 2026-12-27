@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { CHANNELS } from './channels/index.mjs';
 
 export const HOME = process.env.PAGER_HOME || join(homedir(), '.pager');
-export const URGENCIES = ['notify', 'page'];
+export const URGENCIES = ['notify', 'page', 'urgent'];
 const FILE = join(HOME, 'settings.json');
 
 export function readJson(file) {

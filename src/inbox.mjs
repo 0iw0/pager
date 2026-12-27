@@ -111,13 +111,15 @@ export function publish({ topic, urgency, title, summary, details = '', hidden =
     save(item);
     const targets = channelsFor(urgency);
     const failures = await deliver(item, targets);
-    const alarm = urgency === 'page' && targets.some(({ channel }) => channel.alarm);
-    if (alarm) scheduleRepeat(item, 1);
+    const alarm = urgency === 'urgent' && targets.some(({ channel }) => channel.alarm);
+    if (alarm && targets.some(needsRepeating)) scheduleRepeat(item, 1);
     // Old messages go last: a failed delivery must not leave the user with nothing.
     if (item.messages.length) for (const stored of loadAll()) await removeStale(stored);
     return { delivered: item.messages.map(({ channel }) => CHANNELS.find(({ id }) => id === channel).name), failures, alarm };
   });
 }
+
+const needsRepeating = ({ channel }) => channel.alarm && !channel.selfRepeating;
 
 function scheduleRepeat({ topic, pageId }, sent) {
   if (sent >= MAX_ALARMS) return;
@@ -127,7 +129,7 @@ function scheduleRepeat({ topic, pageId }, sent) {
 async function repeat(topic, pageId, sent) {
   const item = load(topic);
   if (!item?.open || item.pageId !== pageId) return; // Resolved, or replaced by a newer version.
-  const alarms = channelsFor('page').filter(({ channel }) => channel.alarm);
+  const alarms = channelsFor('urgent').filter(needsRepeating);
   let silenced = (readJson(silencedFile)?.at ?? '') > item.at;
   for (const { channel, config } of alarms) {
     // When the check fails, keep ringing: a needless alarm beats a missed one.
@@ -144,9 +146,10 @@ async function repeat(topic, pageId, sent) {
   await removeStale(item);
 }
 
-// Stops every ringing page, in all sessions. Items stay open.
-export function silence() {
+// Stops every alarm, in all sessions. Items stay open.
+export async function silence() {
   writeJson(silencedFile, { at: new Date().toISOString() });
+  await Promise.allSettled(channelsFor('urgent').map(({ channel, config }) => channel.silence?.(config)));
 }
 
 // Returns false when the topic is not open.

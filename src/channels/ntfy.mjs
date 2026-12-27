@@ -10,13 +10,13 @@ const replyTopic = (config) => `${config.topic}-reply`;
 
 export const ntfy = {
   id: 'ntfy',
-  name: 'Phone alarm (ntfy)',
-  hint: 'A loud phone alert. For a page it repeats every minute until you respond. Free, no account.',
+  name: 'Phone (ntfy)',
+  hint: 'Phone notifications, and an alarm that repeats every minute until you respond. Free, no account. Best on Android: on iPhone its alerts can fail to show up.',
   steps: [
     'Install the ntfy app on your phone.',
     'In the app, subscribe to the topic below.',
-    'Android: in ntfy\'s notification settings, let the maximum priority channel override Do Not Disturb. iPhone: turn on critical alerts in the ntfy app\'s settings.',
-    'Send a test page with your phone on silent before you rely on it.',
+    'Android: in ntfy\'s notification settings, let the maximum priority channel override Do Not Disturb. iPhone: turn on "Critical alerts for max priority" in the ntfy app\'s settings (version 1.9 or newer).',
+    'Send an urgent test with your phone locked and on silent before you rely on it.',
   ],
   alarm: true,
   fields: [
@@ -38,16 +38,16 @@ export const ntfy = {
 
   // Only the project and title are sent, because the server is public.
   async send(config, item) {
-    const page = item.urgency === 'page';
+    const urgent = item.urgency === 'urgent';
     const response = await request('ntfy', server(config), {
       method: 'POST',
       body: JSON.stringify({
         topic: config.topic,
         title: `[${item.project}] ${item.title}`,
-        message: page ? 'Repeats until you tap the button or respond in the session.' : 'Respond in the session.',
-        priority: page ? 5 : 3,
-        tags: [page ? 'rotating_light' : 'bell'],
-        actions: page
+        message: urgent ? 'Repeats until you tap the button or respond in the session.' : 'Respond in the session.',
+        priority: urgent ? 5 : 3,
+        tags: [urgent ? 'rotating_light' : 'bell'],
+        actions: urgent
           ? [{ action: 'http', label: "I'm up", url: `${server(config)}/${replyTopic(config)}`, method: 'POST', body: item.pageId, clear: true }]
           : [],
       }),

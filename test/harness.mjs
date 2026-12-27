@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 
 const script = (name) => fileURLToPath(new URL(`../src/${name}`, import.meta.url));
 export const REPEAT_MS = 150;
+export const KEY = 'k'.repeat(30);
 
-export async function createHarness(uses = { discord: ['notify', 'page'], ntfy: ['page'] }) {
-  const h = { discord: new Map(), phone: new Map(), rings: 0, replies: [], failing: false };
+export async function createHarness(uses = { discord: ['notify', 'page', 'urgent'], ntfy: ['page', 'urgent'] }) {
+  const h = { discord: new Map(), phone: new Map(), rings: 0, replies: [], pushover: [], failing: false };
   let nextId = 1;
 
   const services = createServer(async (req, res) => {
@@ -26,6 +27,12 @@ export async function createHarness(uses = { discord: ['notify', 'page'], ntfy: 
       const id = String(nextId++);
       h.discord.set(id, { ...JSON.parse(form.get('payload_json')), details: await form.get('files[0]')?.text() });
       return json({ id });
+    }
+    if (req.url.startsWith('/1/')) {
+      const fields = Object.fromEntries(new URLSearchParams(body.toString()));
+      h.pushover.push({ path: req.url, ...fields });
+      if (fields.token !== KEY) return res.writeHead(400).end('{"status":0,"errors":["application token is invalid"]}');
+      return json({ status: 1, ...(fields.priority === '2' && { receipt: `r${nextId++}` }) });
     }
     if (req.method === 'POST' && req.url === '/') {
       const id = `n${nextId++}`;
@@ -50,12 +57,14 @@ export async function createHarness(uses = { discord: ['notify', 'page'], ntfy: 
     PAGER_HOME: h.home,
     PAGER_REPEAT_MS: String(REPEAT_MS),
     PAGER_NO_BROWSER: '1',
+    PAGER_PUSHOVER_URL: h.url,
     CLAUDE_PROJECT_DIR: join(h.home, 'MyGame'),
   };
   h.settings = {
     pingWhenWaiting: true,
     channels: {
       discord: { uses: uses.discord ?? [], webhook: `${h.url}/api/webhooks/1/token`, userId: '42' },
+      pushover: { uses: uses.pushover ?? [], user: KEY, token: KEY },
       ntfy: { uses: uses.ntfy ?? [], topic: 'secret', server: h.url },
     },
   };

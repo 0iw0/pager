@@ -52,9 +52,9 @@ test('a resolved item is kept until its message could be removed', async () => {
 test('the agent learns at the start what cannot reach the user', async () => {
   const instructions = async () => (await h.request('initialize', {})).result.instructions;
   assert.doesNotMatch(await instructions(), /had not set up/);
-  h.settings.channels.ntfy.uses = [];
+  h.settings.channels.ntfy.uses = ['page'];
   h.saveSettings();
-  assert.match(await instructions(), /had not set up: "page me" \(no phone alarm\)\./);
+  assert.match(await instructions(), /had not set up: "page me urgently" \(no phone alarm\)\./);
 });
 
 test('the hook approves Pager tools', async () => {

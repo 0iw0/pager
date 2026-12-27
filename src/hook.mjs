@@ -1,5 +1,5 @@
 // Claude Code hook. Approves Pager's own tools, pings while a permission prompt is left
-// unanswered, and silences pages when the user runs a Pager command. Always exits 0 and
+// unanswered, and silences alarms when the user runs a Pager command. Always exits 0 and
 // prints nothing but the approval: it must never disturb the session.
 import { close, publish, silence, slug } from './inbox.mjs';
 import { loadSettings } from './settings.mjs';
@@ -27,7 +27,7 @@ try {
   } else if (event.hook_event_name === 'UserPromptExpansion') {
     // Only a typed command proves the user is awake: UserPromptSubmit also fires when
     // subagents report back and on scheduled prompts.
-    silence();
+    await silence();
   } else {
     await close(topic);
   }

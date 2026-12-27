@@ -5,7 +5,7 @@ import { REPEAT_MS, createHarness, item, pause, until } from './harness.mjs';
 let h;
 beforeEach(async () => (h = await createHarness()));
 afterEach(() => h.stop());
-const page = { ...item, urgency: 'page' };
+const page = { ...item, urgency: 'urgent' };
 
 async function assertQuiet() {
   await pause(REPEAT_MS * 2); // Lets a repeat that is already under way finish.
@@ -14,9 +14,18 @@ async function assertQuiet() {
   assert.equal(h.rings, rings);
 }
 
-test('a page rings repeatedly, leaving one alert on the phone and one Discord message', async () => {
+test('a plain page is one normal phone notification', async () => {
+  await h.call('notify', { ...item, urgency: 'page' });
+  const [alert] = h.phone.values();
+  assert.equal(alert.priority, 3);
+  assert.deepEqual(alert.actions, []);
+  await assertQuiet();
+  assert.equal(h.rings, 1);
+});
+
+test('an urgent page rings repeatedly, leaving one alert on the phone and one Discord message', async () => {
   const { text } = await h.call('notify', page);
-  assert.match(text, /Delivered: .*Phone alarm/);
+  assert.match(text, /Delivered: .*Phone \(ntfy\)/);
   await until(() => h.rings >= 3, 'it rang three times');
   await until(() => h.phone.size === 1, 'older alerts are removed');
   assert.equal(h.discord.size, 1);

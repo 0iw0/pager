@@ -9,7 +9,7 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05
 
 const INSTRUCTIONS = `Reaches the user while they are away from this session, when there is something for them to do.
 
-The user decides when. Only call \`notify\` for something they asked to be told about, in whatever words they use: "notify me when X is ready to test" or "ping me when" means urgency "notify"; "page me when X is final" or "wake me up when" means urgency "page", an alarm that can wake them up. Remember each request until its condition is truly met, then notify once. If work they asked to be told about cannot continue without them, notify about that as well, with the same urgency. Never notify about anything else, and never send routine progress.
+The user decides when. Only call \`notify\` for something they asked to be told about, in whatever words they use: "notify me when X is ready to test" or "ping me when" means urgency "notify"; "page me when" means urgency "page", a normal phone notification; asking for it to be urgent, loud, persistent or able to wake them ("page me loudly when", "wake me up when") means urgency "urgent", an alarm that repeats until they respond. A plain "page me" is never urgent, however important the work seems. Remember each request until its condition is truly met, then notify once. If work they asked to be told about cannot continue without them, notify about that as well, with the same urgency. Never notify about anything else, and never send routine progress.
 
 Call \`resolve\` once the user has responded to a topic or it no longer matters.
 
@@ -19,16 +19,17 @@ Only the main session notifies; subagents report to it. The user responds here, 
 function instructions() {
   const missing = [];
   if (!channelsFor('notify').length) missing.push('"notify me"');
-  if (!channelsFor('page').some(({ channel }) => channel.alarm)) missing.push('"page me" (no phone alarm)');
+  if (!channelsFor('page').length) missing.push('"page me"');
+  if (!channelsFor('urgent').some(({ channel }) => channel.alarm)) missing.push('"page me urgently" (no phone alarm)');
   if (!missing.length) return INSTRUCTIONS;
-  return `${INSTRUCTIONS}\n\nPager is running, but when this session started the user had not set up: ${missing.join(' and ')}. If they ask for one, or say they will, tell them right away to run /pager:setup (or offer your setup tool); it works as soon as they save. Otherwise do not mention it.`;
+  return `${INSTRUCTIONS}\n\nPager is running, but when this session started the user had not set up: ${missing.join(', ')}. If they ask for one, or say they will, tell them right away to run /pager:setup (or offer your setup tool); it works as soon as they save. Otherwise do not mention it.`;
 }
 
 const TOOLS = [
   {
     name: 'notify',
     description:
-      'Notify or page the user (Discord, phone alarm) about something they asked to be told about. Each topic has one live message: using the same topic again replaces the older one, so reuse it for a newer version of the same thing.',
+      'Notify or page the user (Discord, phone) about something they asked to be told about. Each topic has one live message: using the same topic again replaces the older one, so reuse it for a newer version of the same thing.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -36,7 +37,7 @@ const TOOLS = [
         urgency: {
           type: 'string',
           enum: URGENCIES,
-          description: 'notify: a normal ping. page: a loud alarm that repeats until they respond; only if they asked to be paged.',
+          description: 'notify: a message. page: a phone notification. urgent: a loud alarm that repeats until they respond; only if they asked for that.',
         },
         title: { type: 'string', description: 'One line, understandable without context. The project name is added for you.' },
         summary: { type: 'string', description: '1-3 short sentences: what there is to do. Mention how many questions there are, if any.' },
@@ -88,7 +89,7 @@ function describeDelivery(urgency, { delivered, failures, alarm }) {
   const problems = [];
   if (failures.length) problems.push(`Failed: ${failures.join('; ')}.`);
   if (!delivered.length && !failures.length) problems.push(`No channel is set up for "${urgency}".`);
-  if (delivered.length && urgency === 'page' && !alarm) problems.push('No phone alarm is set up, so this will not wake the user.');
+  if (delivered.length && urgency === 'urgent' && !alarm) problems.push('No phone alarm is set up, so this will not wake the user.');
   if (!problems.length) return `Delivered: ${delivered.join(', ')}.`;
   const sent = delivered.length ? `Delivered: ${delivered.join(', ')}.` : 'Saved to the inbox, but not delivered.';
   return `${sent} ${problems.join(' ')} Tell the user in the session (they can fix it with /pager:setup or your setup tool) and carry on; do not retry.`;

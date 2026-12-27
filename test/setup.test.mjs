@@ -31,8 +31,15 @@ test('invalid settings are explained and not saved', async () => {
 test('a channel that is off may be incomplete, and a topic is suggested', async () => {
   const empty = { channels: { discord: { uses: [] }, ntfy: { uses: [] } } };
   assert.deepEqual((await api('save', empty)).problems, {});
-  const topic = (await api('load')).channels[1].fields[0].value;
+  const topic = (await api('load')).channels.find(({ id }) => id === 'ntfy').fields[0].value;
   assert.match(topic, /^pager-[a-z2-9]{12}$/);
+});
+
+test('each test uses its own urgency', async () => {
+  h.settings.channels.pushover.uses = ['urgent'];
+  await api('save', h.settings);
+  assert.deepEqual((await api('test', { urgency: 'page' })).delivered, []);
+  assert.deepEqual((await api('test', { urgency: 'urgent' })).delivered, ['Phone (Pushover)']);
 });
 
 test('a test message is sent and can be removed', async () => {

@@ -31,7 +31,7 @@ export const discord = {
 
   async send(config, item) {
     const version = item.version > 1 ? ` · v${item.version} (replaces v${item.version - 1})` : '';
-    const heading = `${item.urgency === 'page' ? '🚨' : '🔔'} **[${item.project}] ${item.title}**${version}`;
+    const heading = `${item.urgency === 'urgent' ? '🚨' : '🔔'} **[${item.project}] ${item.title}**${version}`;
     const mention = config.userId ? `<@${config.userId}>` : '';
     const content = [heading, truncate(item.summary, MAX_SUMMARY), mention].filter(Boolean).join('\n');
 

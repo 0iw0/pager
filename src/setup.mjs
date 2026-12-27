@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { CHANNELS } from './channels/index.mjs';
 import { close, publish } from './inbox.mjs';
-import { HOME, loadSettings, saveSettings } from './settings.mjs';
+import { HOME, URGENCIES, loadSettings, saveSettings } from './settings.mjs';
 
 const IDLE_MS = 30 * 60_000;
 const TEST_TOPIC = 'pager-test';
@@ -30,11 +30,10 @@ const API = {
     return { problems: saveSettings(settings) };
   },
   async test({ urgency }) {
-    const page = urgency === 'page';
     return publish({
       topic: TEST_TOPIC,
-      urgency: page ? 'page' : 'notify',
-      title: page ? 'Test page' : 'Test notification',
+      urgency: URGENCIES.includes(urgency) ? urgency : 'notify',
+      title: { page: 'Test page', urgent: 'Test urgent page' }[urgency] ?? 'Test notification',
       summary: 'Pager can reach you here.',
       details: 'Longer details and questions appear in this file.',
       hidden: true,

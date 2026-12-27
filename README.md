@@ -5,7 +5,10 @@ Lets Claude Code reach you when there is something for you to do, so you can ste
 | You say | What happens |
 |---|---|
 | "Notify me when the inventory UI is ready to test" | A Discord message |
-| "Page me when the final version is done" | A Discord message, plus a phone alarm that repeats every minute until you respond |
+| "Page me when there is something to try" | A phone notification, silent if your phone is muted |
+| "Page me urgently when the final version is done" | A phone alarm that repeats until you respond |
+
+You choose which services each one uses: Discord, [Pushover](https://pushover.net) (paid, recommended for iPhone) or [ntfy](https://ntfy.sh) (free, best on Android).
 
 Claude stays quiet about everything else. A newer message about the same thing replaces the older one, and it disappears once you have responded in the session.
 
@@ -19,7 +22,7 @@ claude plugin install pager --marketplace 0iw0/pager
 
 This enables it in every project. To enable it only in some, run the command from a project folder with `--scope local` added, then `claude plugin enable pager@pager --scope local` in each further one.
 
-Then start Claude Code and run `/pager:setup`. It opens a page in your browser where you connect Discord and your phone, and send tests.
+Then start Claude Code and run `/pager:setup`. It opens a page in your browser where you connect Discord and your phone, choose what each is used for, and send tests.
 
 ## Commands
 
@@ -30,13 +33,13 @@ Then start Claude Code and run `/pager:setup`. It opens a page in your browser w
 
 ## Stopping an alarm
 
-Tap **I'm up** on the phone, or run `/pager:inbox`. Replying in the session also stops it, but only once Claude clears the item.
+Acknowledge it on the phone (**I'm up** in ntfy), or run `/pager:inbox`. Replying in the session also stops it, but only once Claude clears the item.
 
-An alarm rings at most 30 times, and only while the session is open and the computer is awake.
+An alarm gives up after about half an hour. With ntfy, it also stops when the session closes or the computer sleeps.
 
 ## Privacy
 
-- Notifications are sent to Discord in full. The phone alarm only gets the project name and title, because ntfy.sh is a public server.
+- Discord gets notifications in full, and Pushover the title and summary. ntfy only gets the project name and title, because ntfy.sh is a public server.
 - Settings, including secrets, and open items are stored unencrypted in `~/.pager`. Uninstalling does not delete it.
 
 ## Other harnesses
