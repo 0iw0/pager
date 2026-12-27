@@ -17,6 +17,8 @@ You need [Node.js](https://nodejs.org) 20 or newer. In a terminal:
 claude plugin install pager --marketplace 0iw0/pager
 ```
 
+This enables it in every project. To enable it only in some, run the command from a project folder with `--scope local` added, then `claude plugin enable pager@pager --scope local` in each further one.
+
 Then start Claude Code and run `/pager:setup`. It opens a page in your browser where you connect Discord and your phone, and send tests.
 
 ## Commands
