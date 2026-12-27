@@ -28,6 +28,11 @@ test('an urgent page is sent once and left to Pushover to repeat', async () => {
   assert.deepEqual({ priority, retry, expire, sound }, { priority: '2', retry: '30', expire: '1500', sound: 'alien' });
 });
 
+test('an urgent page uses a long sound unless another is chosen', async () => {
+  await h.call('notify', urgent);
+  assert.equal(h.pushover[0].sound, 'echo');
+});
+
 test('resolving or replacing an urgent page stops its alarm', async () => {
   await h.call('notify', urgent);
   await h.call('notify', { ...item, urgency: 'page' });
